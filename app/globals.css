@@ -535,6 +535,22 @@
   #playground { scroll-margin-top: 1.5rem; }
   #playground .section-title { font-weight: 400; }
 
+  .playground-heading {
+    @apply flex flex-col items-center gap-4 pb-4 sm:gap-6 sm:pb-8;
+  }
+
+  .playground-prompt {
+    @apply flex min-w-0 flex-col items-center justify-center gap-2 px-1 pt-1 text-center sm:gap-3 sm:px-2 sm:py-2 md:gap-6 md:px-5;
+  }
+
+  .playground-example {
+    @apply max-w-sm text-[17px] leading-snug text-balance tracking-[-.025em] sm:text-lg sm:tracking-[-.035em] md:text-2xl;
+  }
+
+  .playground-notes {
+    @apply mt-1 flex flex-wrap items-center justify-center gap-x-4 text-center text-sm text-balance text-ice sm:mt-3 sm:gap-x-5;
+  }
+
   .mode-switch, .format-switch {
     @apply flex min-w-0 items-center rounded-full border border-ice/25 bg-navy/20 p-1;
     box-shadow: inset 0 1px 0 #fff1, 0 4px 20px #02061912;
@@ -628,6 +644,10 @@
 
   .voice-controls {
     @apply relative mt-5 flex flex-col items-center gap-1 text-center md:mt-8;
+  }
+
+  .recording-hints {
+    @apply flex min-h-11 flex-wrap items-center justify-center gap-x-3 text-sm text-ice;
   }
 
   .hold-button {
@@ -734,7 +754,7 @@
     .feature-result { @apply gap-2 pt-4 text-[17px]; }
 
     .playground-zone {
-      padding-block: 2rem 4.5rem;
+      padding-block: 1.5rem 2.75rem;
       background:
         radial-gradient(ellipse 84% 35% at 12% 38%, #078ce18c, transparent),
         radial-gradient(ellipse 75% 32% at 100% 45%, #6bcffd63, transparent),
@@ -742,18 +762,31 @@
           #087bce calc(100% - 3.5rem), #46b6f4);
       box-shadow: 0 -1px var(--color-cobalt), 0 1px #46b6f4;
     }
-    .mode-switch label > span { @apply w-29 text-base; }
-    .voice-playground { @apply gap-3 p-2.5; }
+    .playground-heading { @apply gap-3 pb-3; }
+    .mode-switch, .format-switch {
+      @apply w-full max-w-[20rem] p-0.5;
+    }
+    :is(.mode-switch, .format-switch) label { @apply min-w-0 flex-1; }
+    .mode-switch label > span { @apply w-full px-2.5 text-base; }
+    .format-switch label > span { @apply px-2; }
+    .voice-playground { @apply gap-2.5 p-3; }
+    .playground-prompt { @apply gap-1 px-0 pt-0; }
+    .playground-prompt .format-switch { @apply mb-1.5; }
+    .playground-example {
+      @apply max-w-[21rem] px-1 text-base leading-[1.4];
+    }
     .example-button { @apply border-transparent bg-transparent px-3 text-[15px] text-ice; }
-    .scenario { height: clamp(15.25rem, 31svh, 17.5rem); }
+    .scenario { height: clamp(14.75rem, 28svh, 16rem); }
     .scenario[data-output="email"] { min-height: 18.5rem; }
-    .scenario[data-output="actions"] { min-height: 17.25rem; }
+    .scenario[data-output="actions"] { min-height: 15.75rem; }
     .message-thread { @apply gap-1.5 p-2.5; }
     .bubble { @apply max-w-[92%] px-3.5 text-[15px]; }
     .message-field { @apply mx-2.5 mb-2.5; }
-    .voice-controls { @apply mt-4 gap-0; }
-    .hold-button { @apply gap-2.5 text-[17px]; }
-    .playground-mic { @apply size-13; }
+    .voice-controls { @apply mt-3 gap-0; }
+    .hold-button { @apply min-h-14 gap-3 text-[17px]; }
+    .playground-mic { @apply size-14 shrink-0; }
+    .recording-hints { @apply gap-x-3 leading-snug; }
+    .playground-notes { @apply mt-0 gap-x-3 text-[13px] leading-snug; }
 
     .access-zone {
       padding-block: 3rem var(--section-space);

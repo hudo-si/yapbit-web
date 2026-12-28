@@ -1,17 +1,17 @@
 begin;
 
 -- Only keyed digests and counters. Expire idle rows on the next reservation.
-create table public.api_usage (
+create table if not exists public.api_usage (
   bucket text primary key,
   expires_at timestamptz not null,
   used integer not null check (used > 0)
 );
-create index api_usage_expiry on public.api_usage(expires_at);
+create index if not exists api_usage_expiry on public.api_usage(expires_at);
 alter table public.api_usage enable row level security;
 revoke all on public.api_usage from public, anon, authenticated;
 
 -- A rejected request rolls back every counter, including the shared daily budget.
-create function public.reserve_api_usage(limits jsonb)
+create or replace function public.reserve_api_usage(limits jsonb)
 returns boolean
 language plpgsql
 security definer
@@ -50,5 +50,8 @@ $$;
 
 revoke execute on function public.reserve_api_usage(jsonb) from public, anon, authenticated;
 grant execute on function public.reserve_api_usage(jsonb) to service_role;
+
+-- Refresh the API's function and table cache after commit.
+notify pgrst, 'reload schema';
 
 commit;

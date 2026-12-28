@@ -193,7 +193,7 @@ export function VoicePlayground() {
 
   return (
     <section id="playground" aria-labelledby="playground-heading" className="mx-auto max-w-[62rem] text-white">
-      <header className="flex flex-col items-center gap-4 pb-4 sm:gap-6 sm:pb-8">
+      <header className="playground-heading">
         <h2 id="playground-heading" className="section-title">Try Yapbit</h2>
         <fieldset disabled={busy} className="mode-switch">
           <legend className="sr-only">Playground mode</legend>
@@ -213,11 +213,11 @@ export function VoicePlayground() {
       </header>
 
       <div ref={panel} data-phase={phase} className="voice-playground">
-        <div className="flex min-w-0 flex-col items-center justify-center gap-2 px-1 pt-1 text-center sm:gap-3 sm:px-2 sm:py-2 md:gap-6 md:px-5">
+        <div className="playground-prompt">
           {mode === "write" && <FormatSwitch format={format} busy={busy} onChange={setFormat} />}
           <div className="space-y-2 md:space-y-3">
             <p className="hidden text-sm text-ice/90 sm:block md:text-base">Try saying</p>
-            <p className="max-w-sm text-[17px] leading-snug text-balance tracking-[-.025em] sm:text-lg sm:tracking-[-.035em] md:text-2xl">
+            <p className="playground-example">
               “{examples[output]}”
             </p>
           </div>
@@ -276,8 +276,8 @@ export function VoicePlayground() {
         onRetry={retry === undefined ? undefined : () => void submit(retry)}
       />
 
-      <div className="mt-1 flex flex-wrap items-center justify-center gap-x-4 text-center text-sm text-balance text-ice sm:mt-3 sm:gap-x-5">
-        <p>{mode === "write" ? "Demo only. No messages or emails are delivered." : "Tasks stay in this demo."}</p>
+      <div className="playground-notes">
+        <p>{mode === "write" ? "No real messages or emails sent." : "Tasks stay in this demo."}</p>
         <a href="/privacy" className="inline-flex min-h-11 items-center underline underline-offset-4">Voice privacy</a>
         {hasData && (
           <button

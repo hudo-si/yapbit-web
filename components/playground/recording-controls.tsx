@@ -139,7 +139,7 @@ export function RecordingControls({ panel, capture, phase, onStart, onCancel, er
           )}
         </span>
       </button>
-      <div id={hintId} className="flex min-h-11 flex-wrap items-center justify-center gap-x-3 text-sm text-ice">
+      <div id={hintId} className="recording-hints">
         <span role="status" className={processing || toggled ? "sr-only" : undefined}>{statusText[phase]}</span>
         {phase === "listening" && <TakeTimer />}
         {!toggleUnavailable && (

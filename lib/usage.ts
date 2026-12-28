@@ -23,7 +23,10 @@ export async function reserve(request: Request, operation: Operation, identity?:
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
   const key = process.env.SUPABASE_SECRET_KEY?.trim();
   const secret = process.env.USAGE_HASH_SECRET?.trim() ?? "";
-  if (!url || !key || secret.length < 32) return 503;
+  if (!url || !key || secret.length < 32) {
+    console.warn("[usage] Missing Supabase usage configuration or USAGE_HASH_SECRET.");
+    return 503;
+  }
 
   const limits: Limit[] = [];
   const add = (scope: string, identity: string, seconds: number, ceiling: number, units = 1) => {
@@ -46,7 +49,10 @@ export async function reserve(request: Request, operation: Operation, identity?:
     // Reserve the operator's worst-case cost before any billable request.
     const price = operation === "audio" ? process.env.VOICE_CLIP_CENTS : process.env.VOICE_RETRY_CENTS;
     const charge = daily(price, 0);
-    if (!charge) return 503;
+    if (!charge) {
+      console.warn("[usage] Missing or invalid voice cost setting:", operation === "audio" ? "VOICE_CLIP_CENTS" : "VOICE_RETRY_CENTS");
+      return 503;
+    }
     add("voice-budget", "all", 86400, daily(process.env.VOICE_BUDGET_CENTS_PER_DAY, 0), charge);
   } else if (operation === "session") {
     add("session", ip, 60, 60);
@@ -63,10 +69,23 @@ export async function reserve(request: Request, operation: Operation, identity?:
     const db = createClient(url, key, {
       auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
     });
-    const { data, error } = await db.rpc("reserve_api_usage", { limits }).abortSignal(AbortSignal.timeout(4000));
-    if (!error) return data === true ? 200 : 503;
-    return error.code === "PT429" ? 429 : 503;
+    // A remote database cold start may exceed four seconds. Keep a finite
+    // timeout and fail closed rather than retrying a possibly committed reservation.
+    const { data, error } = await db.rpc("reserve_api_usage", { limits }).abortSignal(AbortSignal.any([
+      request.signal,
+      AbortSignal.timeout(15_000),
+    ]));
+    if (!error && data === true) return 200;
+    if (error?.code === "PT429") return 429;
+    // Log only the database status/code. Provider errors can contain sensitive details.
+    console.warn("[usage] reserve_api_usage unavailable", {
+      code: error?.code || "unknown",
+      status: error ? "database error" : "unexpected response",
+      ...(error?.code === "PGRST202" ? { hint: "Check the api_usage migration and PostgREST schema cache." } : {}),
+    });
+    return 503;
   } catch {
+    console.warn("[usage] Could not reach the Supabase usage function.");
     return 503;
   }
 }
