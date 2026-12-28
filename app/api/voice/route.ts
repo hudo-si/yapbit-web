@@ -39,15 +39,33 @@ const signatures: Record<AudioType, { offset: number; bytes: number[] }> = {
   "audio/ogg": { offset: 0, bytes: [0x4f, 0x67, 0x67, 0x53] },
 };
 
-function respond(data: VoiceResponse, status = 200) {
-  return Response.json(data, { status, headers: { "cache-control": "no-store" } });
-}
-
-function fail(message: string, status: number, retryable = false, transcript?: string, ticket?: string) {
-  return respond({ ok: false, message, retryable, transcript, ticket }, status);
-}
-
 export async function POST(request: Request) {
+  const started = performance.now();
+  const timings: string[] = [];
+
+  async function measure<T>(stage: "quota" | "stt" | "llm", work: () => Promise<T>) {
+    const start = performance.now();
+    try {
+      return await work();
+    } finally {
+      timings.push(`${stage};dur=${Math.round(performance.now() - start)}`);
+    }
+  }
+
+  function respond(data: VoiceResponse, status = 200) {
+    return Response.json(data, {
+      status,
+      headers: {
+        "cache-control": "no-store",
+        "server-timing": [...timings, `total;dur=${Math.round(performance.now() - started)}`].join(", "),
+      },
+    });
+  }
+
+  function fail(message: string, status: number, retryable = false, transcript?: string, ticket?: string) {
+    return respond({ ok: false, message, retryable, transcript, ticket }, status);
+  }
+
   if (!sameOrigin(request)) return fail("Invalid origin.", 403);
   const query = new URL(request.url).searchParams;
   const options = voiceOptionsSchema.safeParse(Object.fromEntries(query));
@@ -93,14 +111,14 @@ export async function POST(request: Request) {
 
   const sarvamKey = process.env.SARVAM_API_KEY?.trim();
   if (inputType !== "transcript" && !sarvamKey) return fail("The voice service is awaiting setup.", 503, true);
-  const quota = await reserve(request, ticket ? "retry" : "audio", ticket);
+  const quota = await measure("quota", () => reserve(request, ticket ? "retry" : "audio", ticket));
   if (quota === 429) return fail("The voice limit has been reached. Please try later.", 429, true);
   if (quota !== 200) return fail("The voice service is temporarily unavailable. Try later.", 503, true);
 
   if (inputType !== "transcript" && sarvamKey) {
     try {
       const audio = new Blob([body], { type: inputType });
-      transcript = await transcribeAudio(audio, inputType, sarvamKey, request.signal);
+      transcript = await measure("stt", () => transcribeAudio(audio, inputType, sarvamKey, request.signal));
     } catch {
       return fail("The recording couldn’t be transcribed. Try again or make a new recording.", 502, true);
     }
@@ -108,7 +126,7 @@ export async function POST(request: Request) {
   }
 
   try {
-    const result = await processTranscript(transcript, options.data, llm, request.signal);
+    const result = await measure("llm", () => processTranscript(transcript, options.data, llm, request.signal));
     return respond({ ok: true, transcript, result });
   } catch {
     const payload = `${Date.now()}.${randomUUID()}`;

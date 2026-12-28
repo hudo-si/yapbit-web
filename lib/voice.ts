@@ -85,7 +85,7 @@ function voiceInstructions(options: VoiceOptions) {
     const format = options.target === "email"
       ? "Format the body as a ready-to-edit email, using paragraphs and a greeting or sign-off when appropriate. Return {\"text\":\"...\",\"subject\":\"...\"} with a short subject inferred only from the speech, or null if unclear."
       : "Format it as a concise conversational message. Return {\"text\":\"...\"}.";
-    return `${common} Rewrite the dictated message in the same language and tone. Preserve facts, names, numbers, and intent. Remove verbal filler and apply the speaker's final self-corrections. Do not add facts or placeholders. ${format}`;
+    return `${common} Rewrite the dictated message in the same language and tone. Preserve facts, names, numbers, and intent. Remove verbal filler. When the speaker explicitly corrects an earlier detail, discard the replaced detail and the correction words; retain only the final value. For example, "Let's meet at six thirty, actually make that seven thirty" becomes "Let's meet at seven thirty." Do not add facts or placeholders. ${format}`;
   }
   return `${common} Extract only actionable tasks and explicitly requested reminders. Keep titles in the transcript's language. Return {"actions":[{"kind":"task" or "reminder","title":"...","date":null,"time":null}]}. Use an empty actions array when there are no actions. Use date and time only when the speaker explicitly connects that detail to that action. Copy each supported date or time phrase verbatim from the transcript, without converting relative dates, adding a timezone, or inferring a schedule. Use null when a detail is missing. Keep scheduling details out of titles.`;
 }
@@ -129,12 +129,16 @@ export async function processTranscript(
     const [candidate] = geminiResponse.parse(result).candidates;
     content = candidate.content.parts.filter((part) => !part.thought).map((part) => part.text ?? "").join("");
   } else {
+    const gptOss = config.model === "openai/gpt-oss-120b" || config.model === "openai/gpt-oss-20b";
     const result = await providerJson("https://api.groq.com/openai/v1/chat/completions", {
       headers: { ...headers, authorization: `Bearer ${config.apiKey}` },
       body: JSON.stringify({
         model: config.model,
         messages: [{ role: "system", content: instructions }, { role: "user", content: prompt }],
         response_format: { type: "json_object" },
+        // Dictation cleanup and task extraction need concise structured output,
+        // not the model's default medium-effort reasoning.
+        ...(gptOss ? { reasoning_effort: "low", include_reasoning: false } : {}),
         max_completion_tokens: 2_048,
       }),
     }, signal, 20_000);

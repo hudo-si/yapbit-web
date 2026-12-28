@@ -7,13 +7,16 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   metadataBase: site,
+  icons: {
+    icon: { url: "/icon.webp", type: "image/webp", sizes: "580x580" },
+  },
   robots: { index: Boolean(site), follow: Boolean(site) },
   openGraph: {
     type: "website",
     siteName: "Yapbit",
-    images: site ? [{ url: "/voice-wave.webp", alt: "Yapbit", width: 2172, height: 724 }] : [],
+    images: site ? [{ url: "/icon.webp", alt: "Yapbit", width: 580, height: 580 }] : [],
   },
-  twitter: { card: "summary_large_image" },
+  twitter: { card: "summary" },
   title: { default: "Yapbit — Voice to writing and tasks", template: "%s · Yapbit" },
   description: "Dictate a message, draft an email, or turn a voice note into tasks and reminders. Try Yapbit in your browser.",
 };
